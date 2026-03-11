@@ -502,4 +502,21 @@ bot.on('message', (msg) => {
 
 log('telegram', 'Telegram admin bot started', { allowedChatId: ALLOWED_CHAT_ID });
 
+// ---------------------------------------------------------------------------
+// Graceful shutdown — notify admin before exiting
+// ---------------------------------------------------------------------------
+
+function shutdown(signal) {
+  log('telegram', `Bot shutting down (${signal})`);
+  bot.sendMessage(ALLOWED_CHAT_ID, `⚠️ LaunchPad bot shutting down (${signal})`).finally(() => {
+    bot.stopPolling();
+    process.exit(0);
+  });
+  // Force exit after 3 seconds if message fails to send
+  setTimeout(() => process.exit(0), 3000);
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+
 module.exports = bot;
