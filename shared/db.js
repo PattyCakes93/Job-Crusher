@@ -140,14 +140,13 @@ async function appendRow(tabName, rowObject) {
         return val !== undefined && val !== null ? String(val) : '';
       });
 
-      // Compute range for new row
-      const lastColLetter = columnToLetter(headers.length - 1);
-      const range = `${tabName}!A${nextRow}:${lastColLetter}${nextRow}`;
-
-      // Write the row
+      // Write the row at the correct position
       await execute(ENTITY_ID, 'GOOGLESHEETS_BATCH_UPDATE', {
         spreadsheet_id: SPREADSHEET_ID,
-        requests: [{ range, values: [rowArray] }],
+        sheet_name: tabName,
+        first_cell_location: `A${nextRow}`,
+        values: [rowArray],
+        valueInputOption: 'RAW',
       });
 
       logger.log('db', `Appended row ${nextRow} to "${tabName}"`);
@@ -186,31 +185,33 @@ async function updateRow(tabName, rowNumber, updates) {
       }
 
       const headers = values[0];
-      const requests = [];
 
+      // Build update entries
+      const updateEntries = [];
       for (const [field, value] of Object.entries(updates)) {
         const colIndex = headers.indexOf(field);
         if (colIndex === -1) {
           logger.warn('db', `updateRow: field "${field}" not found in "${tabName}" headers — skipping`);
           continue;
         }
-        const colLetter = columnToLetter(colIndex);
-        const cellRange = `${tabName}!${colLetter}${rowNumber}`;
-        requests.push({
-          range: cellRange,
-          values: [[value !== undefined && value !== null ? String(value) : '']],
-        });
+        updateEntries.push({ colIndex, colLetter: columnToLetter(colIndex), value });
       }
 
-      if (requests.length === 0) {
+      if (updateEntries.length === 0) {
         logger.warn('db', `updateRow: no valid fields to update in "${tabName}" row ${rowNumber}`);
         return;
       }
 
-      await execute(ENTITY_ID, 'GOOGLESHEETS_BATCH_UPDATE', {
-        spreadsheet_id: SPREADSHEET_ID,
-        requests,
-      });
+      // BATCH_UPDATE only supports one range per call, so write each field separately
+      for (const entry of updateEntries) {
+        await execute(ENTITY_ID, 'GOOGLESHEETS_BATCH_UPDATE', {
+          spreadsheet_id: SPREADSHEET_ID,
+          sheet_name: tabName,
+          first_cell_location: `${entry.colLetter}${rowNumber}`,
+          values: [[entry.value !== undefined && entry.value !== null ? String(entry.value) : '']],
+          valueInputOption: 'RAW',
+        });
+      }
 
       logger.log('db', `Updated ${requests.length} field(s) in "${tabName}" row ${rowNumber}`);
     } catch (err) {

@@ -106,17 +106,12 @@ async function setup() {
     try {
       console.log(`Writing headers to "${tabName}"...`);
 
-      const lastCol = String.fromCharCode(64 + headers.length > 90 ? 90 : 64 + headers.length);
-      const range = `${tabName}!A1`;
-
       await composioExecute('GOOGLESHEETS_BATCH_UPDATE', {
         spreadsheet_id: SHEETS_DB_ID,
-        requests: [
-          {
-            range: range,
-            values: [headers],
-          },
-        ],
+        sheet_name: tabName,
+        first_cell_location: 'A1',
+        values: [headers],
+        valueInputOption: 'RAW',
       });
 
       console.log(`  ✓ "${tabName}" — ${headers.length} headers written`);
