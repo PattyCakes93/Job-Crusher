@@ -1,0 +1,24 @@
+{
+  "name": "launchpad-career-brain",
+  "version": "1.0.0",
+  "description": "LaunchPad AI Career Platform - automation brain",
+  "main": "server/webhook-server.js",
+  "scripts": {
+    "start": "node server/webhook-server.js",
+    "dev": "node server/webhook-server.js",
+    "bot": "node telegram-bot/bot.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "@composio/core": "^0.6.4",
+    "express": "^4.21.0",
+    "node-cron": "^3.0.3",
+    "node-telegram-bot-api": "^0.66.0",
+    "stripe": "^17.0.0",
+    "twilio": "^5.4.0",
+    "uuid": "^11.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
